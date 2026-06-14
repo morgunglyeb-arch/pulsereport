@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PulseReport — Lumira</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg0:#070b18; --bg1:#0e1430; --card:#121a38; --card2:#16204a;
+    --line:rgba(120,140,220,.14); --teal:#2fe6b0; --teal-d:#16c79a;
+    --text:#eaf0ff; --muted:#8a96bf; --red:#ff6b81; --green:#2fe6b0;
+    --shadow:0 14px 50px rgba(0,0,0,.45);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Inter',system-ui,sans-serif;color:var(--text);
+    background:radial-gradient(1200px 700px at 80% -10%, #18224d 0%, var(--bg1) 45%, var(--bg0) 100%);
+    min-height:100vh;padding:30px 22px 60px}
+  .wrap{max-width:1160px;margin:0 auto}
+  header{display:flex;align-items:center;justify-content:space-between;gap:20px;
+    padding:20px 26px;border:1px solid var(--line);border-radius:20px;
+    background:linear-gradient(180deg, rgba(22,32,74,.6), rgba(14,20,48,.5));box-shadow:var(--shadow)}
+  .brand{display:flex;align-items:center;gap:16px}
+  .logo{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;
+    background:linear-gradient(145deg,var(--teal),#1aa0ff);box-shadow:0 0 22px rgba(47,230,176,.4)}
+  .logo svg{width:30px;height:30px}
+  .brand h1{font-family:'Space Grotesk',sans-serif;font-size:23px;letter-spacing:.3px}
+  .brand .sub{font-size:12.5px;color:var(--muted);margin-top:2px}
+  .live{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--teal);box-shadow:0 0 10px var(--teal)}
+
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:22px 0}
+  .kpi{padding:20px 22px;border:1px solid var(--line);border-radius:18px;
+    background:linear-gradient(180deg,var(--card2),var(--card));box-shadow:var(--shadow)}
+  .kpi .label{font-size:11.5px;letter-spacing:1.4px;text-transform:uppercase;color:var(--muted)}
+  .kpi .val{font-family:'Space Grotesk',sans-serif;font-size:34px;font-weight:700;margin-top:8px;line-height:1}
+  .kpi .val.sm{font-size:21px;margin-top:12px;color:var(--teal)}
+  .chg{display:inline-block;margin-top:10px;font-size:12.5px;font-weight:600;padding:3px 9px;border-radius:999px}
+  .up{color:#08110d;background:var(--teal)}
+  .down{color:#fff;background:var(--red)}
+
+  .grid{display:grid;grid-template-columns:1.55fr 1fr;gap:16px;margin-bottom:16px}
+  .panel{border:1px solid var(--line);border-radius:20px;background:linear-gradient(180deg,rgba(22,32,74,.5),rgba(14,20,48,.5));box-shadow:var(--shadow);padding:22px 24px}
+  .panel h2{font-family:'Space Grotesk',sans-serif;font-size:17px;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+  .panel h2 .tag{font-size:11px;color:var(--muted);font-family:'Inter';font-weight:500;letter-spacing:1px;text-transform:uppercase}
+  #chartBox{height:230px}
+  .ai{font-size:15px;line-height:1.6;color:#dbe3ff}
+  .ai .spark{color:var(--teal)}
+  .ai .rec{margin-top:14px;padding:12px 14px;border-left:3px solid var(--teal);background:rgba(47,230,176,.07);border-radius:0 10px 10px 0;font-size:14px;color:#cfe9df}
+
+  table{width:100%;border-collapse:collapse}
+  thead th{text-align:left;font-size:11px;letter-spacing:1.1px;text-transform:uppercase;color:var(--muted);padding:12px 14px;border-bottom:1px solid var(--line);font-weight:600}
+  tbody td{padding:14px;border-bottom:1px solid rgba(120,140,220,.08);font-size:14px}
+  tbody tr:last-child td{border-bottom:0}
+  .pos{color:var(--teal);font-weight:600}.neg{color:var(--red);font-weight:600}
+  .prod{display:inline-block;padding:4px 10px;border-radius:999px;background:rgba(47,230,176,.12);color:var(--teal);font-size:12.5px;font-weight:600}
+  footer{margin-top:24px;text-align:center;color:var(--muted);font-size:12.5px}
+  footer b{color:var(--teal)}
+  @media(max-width:860px){.kpis{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#06231b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h3l2.5 7 4-15 2.5 8 1.5-3H21"/></svg></div>
+      <div>
+        <h1>PulseReport</h1>
+        <div class="sub">Lumira · Daily Sales Pulse</div>
+      </div>
+    </div>
+    <div class="live"><span class="dot"></span> Updated daily · <span id="asof"></span></div>
+  </header>
+
+  <section class="kpis">
+    <div class="kpi"><div class="label">Revenue (yesterday)</div><div class="val" id="k-rev">—</div><span class="chg" id="k-rev-chg">—</span></div>
+    <div class="kpi"><div class="label">Orders</div><div class="val" id="k-ord">—</div><span class="chg up" id="k-ord-sub">vs prev week</span></div>
+    <div class="kpi"><div class="label">Avg order value</div><div class="val" id="k-aov">—</div></div>
+    <div class="kpi"><div class="label">Top product</div><div class="val sm" id="k-top">—</div></div>
+  </section>
+
+  <section class="grid">
+    <div class="panel">
+      <h2>Revenue <span class="tag">last 14 days</span></h2>
+      <div id="chartBox"><canvas id="chart"></canvas></div>
+    </div>
+    <div class="panel">
+      <h2><span class="spark">✦</span> AI summary <span class="tag">auto-written</span></h2>
+      <div class="ai"><p id="ai-text">—</p><div class="rec" id="ai-rec" style="display:none"></div></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Recent daily reports</h2>
+    <div id="tableHost"></div>
+  </section>
+
+  <footer>Powered by <b>PulseReport</b> · n8n automation + AI</footer>
+</div>
+
+<script>
+const WEBHOOK_URL = "https://maxilla92.app.n8n.cloud/webhook/pulse-data";
+
+const SAMPLE = (()=>{
+  const day=(off)=>{const t=new Date();t.setDate(t.getDate()-off);return t.toISOString().slice(0,10);};
+  const series=[1120,1290,980,1410,1530,1240,1680,1450,1320,1610,1290,1740,1560,1840]
+    .map((revenue,i)=>({date:day(13-i),revenue}));
+  const reports=[
+    {date:day(0),revenue:1840,orders:14,top_product:"Leather Tote",pct_vs_prev_day:18,summary:"Strong close to the week — $1,840 across 14 orders, up 18% vs the previous day, led by the Leather Tote."},
+    {date:day(1),revenue:1560,orders:12,top_product:"Linen Dress",pct_vs_prev_day:-9,summary:"Quieter day at $1,560; the Linen Dress carried sales."},
+    {date:day(2),revenue:1740,orders:13,top_product:"Gold Hoops",pct_vs_prev_day:8,summary:"Accessories drove a solid $1,740."},
+    {date:day(3),revenue:1290,orders:10,top_product:"Sunglasses",pct_vs_prev_day:-12,summary:"Slow midweek, $1,290 across 10 orders."},
+    {date:day(4),revenue:1610,orders:12,top_product:"Leather Tote",pct_vs_prev_day:11,summary:"Bags rebounded for $1,610."},
+    {date:day(5),revenue:1320,orders:11,top_product:"Silk Scarf",pct_vs_prev_day:-7,summary:"Steady $1,320 day."}
+  ];
+  return {kpis:{revenue:1840,orders:14,aov:131.43,top_product:"Leather Tote",pct_vs_prev_day:18,pct_vs_last_week:23,report_date:day(0)},
+    last_14_days:series, summary:reports[0].summary, reports, recommendation:"Feature the Leather Tote in today's email while momentum is high."};
+})();
+
+const money=n=>"$"+Math.round(Number(n)).toLocaleString("en-US");
+const fmtDate=d=>{const x=new Date(d);return isNaN(x)?d:x.toLocaleDateString("en-US",{month:"short",day:"numeric"});};
+const chgEl=(el,p)=>{el.textContent=(p>=0?"▲ +":"▼ ")+p+"% vs prev day";el.className="chg "+(p>=0?"up":"down");};
+
+let chart;
+function render(d){
+  const k=d.kpis||{};
+  document.getElementById("asof").textContent=fmtDate(k.report_date||new Date());
+  document.getElementById("k-rev").textContent=money(k.revenue||0);
+  chgEl(document.getElementById("k-rev-chg"), k.pct_vs_prev_day||0);
+  document.getElementById("k-ord").textContent=k.orders??"—";
+  document.getElementById("k-ord-sub").textContent=(k.pct_vs_last_week>=0?"+":"")+(k.pct_vs_last_week||0)+"% vs last week";
+  document.getElementById("k-ord-sub").className="chg "+((k.pct_vs_last_week||0)>=0?"up":"down");
+  document.getElementById("k-aov").textContent=money(k.aov||0);
+  document.getElementById("k-top").textContent=k.top_product||"—";
+
+  document.getElementById("ai-text").textContent=d.summary||"No summary yet — it will appear after the first daily run.";
+  const rec=document.getElementById("ai-rec");
+  if(d.recommendation){rec.style.display="block";rec.textContent="👉 "+d.recommendation;}else{rec.style.display="none";}
+
+  const s=(d.last_14_days||[]);
+  const labels=s.map(x=>fmtDate(x.date)), vals=s.map(x=>x.revenue);
+  const ctx=document.getElementById("chart");
+  const g=ctx.getContext("2d").createLinearGradient(0,0,0,230);
+  g.addColorStop(0,"rgba(47,230,176,.35)");g.addColorStop(1,"rgba(47,230,176,0)");
+  if(chart)chart.destroy();
+  chart=new Chart(ctx,{type:"line",data:{labels,datasets:[{data:vals,borderColor:"#2fe6b0",backgroundColor:g,fill:true,tension:.4,borderWidth:3,pointRadius:0,pointHoverRadius:5,pointHoverBackgroundColor:"#2fe6b0"}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>money(c.parsed.y)}}},
+      scales:{x:{grid:{display:false},ticks:{color:"#8a96bf",maxRotation:0,autoSkip:true,maxTicksLimit:7}},
+        y:{grid:{color:"rgba(120,140,220,.10)"},ticks:{color:"#8a96bf",callback:v=>"$"+(v/1000).toFixed(1)+"k"}}}}});
+
+  const rows=(d.reports||[]);
+  const host=document.getElementById("tableHost");
+  if(!rows.length){host.innerHTML='<div style="padding:40px;text-align:center;color:#8a96bf">No reports yet.</div>';return;}
+  host.innerHTML='<table><thead><tr><th>Date</th><th>Revenue</th><th>Orders</th><th>Top product</th><th>Δ vs prev</th></tr></thead><tbody>'+
+    rows.map(r=>{const p=Number(r.pct_vs_prev_day||0);return `<tr><td>${fmtDate(r.date)}</td><td>${money(r.revenue)}</td><td>${r.orders??"—"}</td><td><span class="prod">${r.top_product||"—"}</span></td><td class="${p>=0?'pos':'neg'}">${p>=0?'+':''}${p}%</td></tr>`;}).join("")+
+    '</tbody></table>';
+}
+
+async function load(){
+  let d=null;
+  try{const res=await fetch(WEBHOOK_URL,{cache:"no-store"});if(res.ok){const j=await res.json();if(j&&j.kpis&&j.kpis.revenue)d=j;}}catch(e){}
+  render(d||SAMPLE);
+}
+load();
+</script>
+</body>
+</html>

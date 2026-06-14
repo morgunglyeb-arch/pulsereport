@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>PulseReport — агентний TypeScript-пайплайн · щоденний AI-звіт продажів</title>
+<meta name="description" content="Case study: агентний пайплайн на TypeScript / Node.js, який детерміновано рахує щоденні KPI продажів, дає Claude чи Groq написати структурований висновок і доставляє звіт у Telegram, Slack та Email." />
+<meta property="og:title" content="PulseReport — агентний TypeScript-пайплайн" />
+<meta property="og:description" content="Числа рахує код, висновок пише Claude/Groq, доставка у Telegram + Slack + Email. zod-валідація, prompt caching, ідемпотентні запуски." />
+<meta property="og:type" content="website" />
+<link rel="alternate" hreflang="en" href="./index.html" />
+<link rel="alternate" hreflang="uk" href="./uk.html" />
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif; }
+  .tg-bubble {
+    background: #2b3a4a;
+    color: #e9eef3;
+    border-radius: 16px;
+    border-top-left-radius: 4px;
+    padding: 18px 20px;
+    line-height: 1.55;
+    font-size: 14.5px;
+    white-space: pre-wrap;
+  }
+  .gradient-text {
+    background: linear-gradient(90deg,#a78bfa,#22d3ee 50%,#34d399);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+  code.inline { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.9em; background: #1e293b; padding: 1px 6px; border-radius: 4px; }
+</style>
+</head>
+<body class="bg-slate-950 text-slate-100 antialiased">
+
+<header class="border-b border-slate-800/80">
+  <div class="max-w-6xl mx-auto px-6 py-5 flex items-center justify-between">
+    <a href="#" class="flex items-center gap-2 font-semibold">
+      <span class="w-7 h-7 rounded-lg bg-gradient-to-br from-violet-500 to-emerald-400 grid place-items-center">📊</span>
+      <span>PulseReport</span>
+    </a>
+    <nav class="hidden md:flex items-center gap-7 text-sm text-slate-300">
+      <a href="#problem" class="hover:text-white">Проблема</a>
+      <a href="#pipeline" class="hover:text-white">Пайплайн</a>
+      <a href="#stack" class="hover:text-white">Стек</a>
+      <a href="#highlights" class="hover:text-white">Що демонструє</a>
+    </nav>
+    <div class="flex items-center gap-3">
+      <div class="hidden sm:flex text-xs text-slate-400 gap-2">
+        <a href="./index.html" class="hover:text-white">EN</a>
+        <span class="text-slate-600">/</span>
+        <span class="text-white font-medium">UK</span>
+      </div>
+      <a href="https://github.com/morgunglyeb-arch/pulsereport" class="text-sm bg-white text-slate-900 px-4 py-2 rounded-lg font-medium hover:bg-slate-200">Код</a>
+    </div>
+  </div>
+</header>
+
+<section class="max-w-6xl mx-auto px-6 pt-20 pb-16 grid lg:grid-cols-2 gap-12 items-center">
+  <div>
+    <div class="inline-flex items-center gap-2 text-xs bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-full text-slate-300 mb-6">
+      <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+      Портфоліо-проект · TypeScript · агентні LLM-системи
+    </div>
+    <h1 class="text-4xl md:text-5xl lg:text-6xl font-bold leading-[1.05] tracking-tight">
+      Щоденні KPI <span class="gradient-text">рахує код</span>, висновок пише AI.
+    </h1>
+    <p class="mt-6 text-lg text-slate-300 max-w-xl">
+      Агентний пайплайн на TypeScript. Математика — в окремому чистому модулі; Claude чи Groq пише суворо-JSON-висновок; Telegram, Slack і Email отримують звіт о 9:00. Зроблено щоб показати production-патерни для LLM-додатків — tool-use, prompt caching, zod-валідація, graceful fallback, ідемпотентний fan-out.
+    </p>
+    <div class="mt-8 flex flex-wrap gap-3">
+      <a href="https://github.com/morgunglyeb-arch/pulsereport" class="bg-white text-slate-900 px-5 py-3 rounded-lg font-medium hover:bg-slate-200">GitHub</a>
+      <a href="#pipeline" class="border border-slate-700 text-slate-200 px-5 py-3 rounded-lg font-medium hover:border-slate-500">Читати case study</a>
+    </div>
+    <div class="mt-6 flex flex-wrap items-center gap-3 text-xs text-slate-400">
+      <span class="px-2 py-1 rounded bg-slate-800/60 border border-slate-700">TypeScript 5.6</span>
+      <span class="px-2 py-1 rounded bg-slate-800/60 border border-slate-700">Node 20</span>
+      <span class="px-2 py-1 rounded bg-slate-800/60 border border-slate-700">Anthropic SDK</span>
+      <span class="px-2 py-1 rounded bg-slate-800/60 border border-slate-700">Groq</span>
+      <span class="px-2 py-1 rounded bg-slate-800/60 border border-slate-700">zod</span>
+      <span class="px-2 py-1 rounded bg-slate-800/60 border border-slate-700">GitHub Actions</span>
+    </div>
+  </div>
+
+  <div class="relative">
+    <div class="absolute -inset-6 bg-gradient-to-br from-violet-500/20 via-cyan-500/10 to-emerald-500/20 blur-3xl rounded-3xl"></div>
+    <div class="relative bg-slate-900/80 border border-slate-800 rounded-2xl p-6 shadow-2xl">
+      <div class="flex items-center gap-3 mb-4 pb-4 border-b border-slate-800">
+        <div class="w-9 h-9 rounded-full bg-emerald-500 grid place-items-center font-bold text-slate-900">P</div>
+        <div>
+          <div class="font-medium">pulse report</div>
+          <div class="text-xs text-slate-400">bot · 09:00</div>
+        </div>
+      </div>
+      <div class="tg-bubble">📊 Daily Sales Pulse (Tue, Jun 9, 2026)
+
+Revenue at $1,606.76 drops 20.47% from yesterday but stays 24.42% above last week
+
+💰 Revenue: $1,606.76 (-20.47% vs prev day, +24.42% vs last week)
+🛍️ Orders: 17
+🧾 Avg order: $94.52
+🔝 Top product: Nimbus Sneakers ($493.19)
+
+Today's revenue is $1,606.76, a 20.47% decline versus the previous day, while still 24.42% higher than the same day last week.
+
+Highlights:
+• Orders fell to 17, pulling the average order value to $94.52
+• Nimbus Sneakers generated $493.19, the largest single-product contribution
+• Weekly momentum is positive, with revenue up 24.42% compared to last week
+
+👉 Launch a limited-time discount on Nimbus Sneakers tomorrow to capitalize on its strong performance.</div>
+    </div>
+  </div>
+</section>
+
+<section id="problem" class="border-y border-slate-800/80 bg-slate-900/30">
+  <div class="max-w-6xl mx-auto px-6 py-16 grid md:grid-cols-2 gap-10">
+    <div>
+      <div class="text-xs uppercase tracking-wider text-rose-400 font-semibold">Проблема</div>
+      <h2 class="mt-2 text-2xl font-bold">Готові AI-шаблони вигадують цифри</h2>
+      <p class="mt-4 text-slate-300">Шаблонні рішення в Zapier / Make / n8n віддають сирі дані LLM і просять написати summary. Модель спокійно перераховує суми й відсотки — і помиляється достатньо часто, щоб вбити довіру. Як тільки власник побачив одне неправильне число, увесь звіт стає шумом.</p>
+    </div>
+    <div>
+      <div class="text-xs uppercase tracking-wider text-emerald-400 font-semibold">Рішення</div>
+      <h2 class="mt-2 text-2xl font-bold">Розділити математику й текст</h2>
+      <p class="mt-4 text-slate-300">Невеликий TypeScript-пайплайн рахує кожну цифру у чистому модулі <code class="inline">metrics.ts</code>. LLM отримує готові метрики через сувору JSON-схему і прямо заборонений переробляти будь-що. Числа аудитовані, текст читабельний, система не падає мовчки якщо LLM зломався.</p>
+    </div>
+  </div>
+</section>
+
+<section id="pipeline" class="max-w-6xl mx-auto px-6 py-20">
+  <h2 class="text-3xl md:text-4xl font-bold tracking-tight">Пайплайн</h2>
+  <p class="mt-3 text-slate-400 max-w-2xl">Сім типізованих кроків. Один напрямок. Детермінізм там, де він потрібен; AI там, де ні.</p>
+
+  <div class="mt-10 grid md:grid-cols-7 gap-3">
+    <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-4">
+      <div class="text-xs text-slate-500">1</div>
+      <div class="font-semibold text-sm mt-1">fetchOrders</div>
+      <p class="text-xs text-slate-400 mt-1">Sheets / CSV через адаптер</p>
+    </div>
+    <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-4">
+      <div class="text-xs text-slate-500">2</div>
+      <div class="font-semibold text-sm mt-1">computeMetrics</div>
+      <p class="text-xs text-slate-400 mt-1">Чисті детерміновані формули</p>
+    </div>
+    <div class="bg-slate-900/60 border border-violet-500/40 rounded-xl p-4">
+      <div class="text-xs text-violet-400">3</div>
+      <div class="font-semibold text-sm mt-1">writeSummary</div>
+      <p class="text-xs text-slate-400 mt-1">Claude tool-use / Groq json</p>
+    </div>
+    <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-4">
+      <div class="text-xs text-slate-500">4</div>
+      <div class="font-semibold text-sm mt-1">zod validate</div>
+      <p class="text-xs text-slate-400 mt-1">Сувора схема або fallback</p>
+    </div>
+    <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-4">
+      <div class="text-xs text-slate-500">5</div>
+      <div class="font-semibold text-sm mt-1">formatReport</div>
+      <p class="text-xs text-slate-400 mt-1">en-US, емодзі, брендинг</p>
+    </div>
+    <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-4">
+      <div class="text-xs text-slate-500">6</div>
+      <div class="font-semibold text-sm mt-1">fan-out</div>
+      <p class="text-xs text-slate-400 mt-1">Promise.all · TG/Slack/Email</p>
+    </div>
+    <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-4">
+      <div class="text-xs text-slate-500">7</div>
+      <div class="font-semibold text-sm mt-1">saveSnapshot</div>
+      <p class="text-xs text-slate-400 mt-1">Ідемпотентний JSON-аудит</p>
+    </div>
+  </div>
+
+  <div class="mt-10 bg-slate-900/60 border border-slate-800 rounded-2xl p-6">
+    <div class="text-xs uppercase tracking-wider text-slate-500">Оркестратор</div>
+    <pre class="mt-3 overflow-x-auto text-slate-200"><code>export async function runDailyReport(flags) {
+  const cfg     = loadConfig();
+  const orders  = await fetchOrders(cfg);
+  const metrics = computeMetrics(orders, flags.date);
+
+  if (!flags.force && await hasReportFor(cfg.SNAPSHOT_PATH, metrics.date)) return;
+
+  let summary;
+  try {
+    assertLLMReady(cfg);
+    summary = await writeSummary(cfg, metrics);
+  } catch (err) {
+    summary = fallbackSummary(metrics);
+  }
+
+  const text = formatReport(metrics, summary, cfg.BRAND_NAME);
+  if (flags.dry) return console.log(text);
+
+  const [tg, slack, email] = await Promise.all([
+    enabled.telegram ? sendTelegram(cfg, text) : null,
+    enabled.slack    ? sendSlack(cfg, text)    : null,
+    enabled.email    ? sendEmail(cfg, subject, text) : null,
+  ]);
+  if (![tg, slack, email].some(r =&gt; r?.ok)) throw new Error("all channels failed");
+
+  await saveSnapshot(cfg.SNAPSHOT_PATH, { date: metrics.date, metrics, summary, ... });
+}</code></pre>
+  </div>
+</section>
+
+<section id="stack" class="bg-slate-900/40 border-y border-slate-800/80">
+  <div class="max-w-6xl mx-auto px-6 py-20">
+    <h2 class="text-3xl md:text-4xl font-bold tracking-tight">Стек і патерни</h2>
+    <div class="mt-10 grid md:grid-cols-3 gap-5">
+      <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-6">
+        <div class="text-2xl mb-3">🔢</div>
+        <div class="font-semibold">Детерміновані числа</div>
+        <p class="mt-2 text-sm text-slate-400">Уся математика — в одному чистому <code class="inline">metrics.ts</code>. LLM отримує готові цифри і йому в системному промпті заборонена арифметика.</p>
+      </div>
+      <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-6">
+        <div class="text-2xl mb-3">🛠️</div>
+        <div class="font-semibold">Структуроване виведення</div>
+        <p class="mt-2 text-sm text-slate-400">Claude — <code class="inline">tools</code> + <code class="inline">tool_choice</code> + <code class="inline">input_schema</code>; Groq — <code class="inline">response_format: json_object</code>. Одна zod-схема валідує обидва.</p>
+      </div>
+      <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-6">
+        <div class="text-2xl mb-3">⚡</div>
+        <div class="font-semibold">Prompt caching</div>
+        <p class="mt-2 text-sm text-slate-400">Системний промпт у Anthropic помічений <code class="inline">cache_control: ephemeral</code> — повторні запуски перевикористовують префікс, помітно зменшуючи input tokens.</p>
+      </div>
+      <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-6">
+        <div class="text-2xl mb-3">🛡️</div>
+        <div class="font-semibold">Graceful fallback</div>
+        <p class="mt-2 text-sm text-slate-400">LLM впав чи повернув битий JSON? <code class="inline">fallbackSummary</code> будує шаблонний текст з тих самих метрик — пайплайн не падає мовчки.</p>
+      </div>
+      <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-6">
+        <div class="text-2xl mb-3">📡</div>
+        <div class="font-semibold">Мультиканальний fan-out</div>
+        <p class="mt-2 text-sm text-slate-400">Telegram + Slack + Email паралельно через <code class="inline">Promise.all</code>. Пайплайн успішний якщо хоч один канал доставив; помилки по кожному каналу логуються.</p>
+      </div>
+      <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-6">
+        <div class="text-2xl mb-3">🔁</div>
+        <div class="font-semibold">Ідемпотентні запуски</div>
+        <p class="mt-2 text-sm text-slate-400">Снапшоти за датою. Повтор за той самий день — no-op; <code class="inline">--force</code> перевизначає. Аудит у <code class="inline">data/reports.json</code>.</p>
+      </div>
+      <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-6">
+        <div class="text-2xl mb-3">🔌</div>
+        <div class="font-semibold">Adapter pattern</div>
+        <p class="mt-2 text-sm text-slate-400">Один інтерфейс <code class="inline">OrdersSource</code>. Додавання Stripe / Shopify / Postgres ≈ 30 рядків, без змін далі по пайплайну.</p>
+      </div>
+      <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-6">
+        <div class="text-2xl mb-3">🧪</div>
+        <div class="font-semibold">Типізоване середовище</div>
+        <p class="mt-2 text-sm text-slate-400">zod парсить <code class="inline">process.env</code> один раз на старті. Невалідна конфігурація падає одразу з чіткою помилкою — без мовчазної поведінки.</p>
+      </div>
+      <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-6">
+        <div class="text-2xl mb-3">⏰</div>
+        <div class="font-semibold">GitHub Actions cron</div>
+        <p class="mt-2 text-sm text-slate-400">Безкоштовний хостинг розкладу через <code class="inline">.github/workflows/daily.yml</code>. Хочеш точнішого часу — <code class="inline">node-cron</code> на VPS, та сама точка входу.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="highlights" class="max-w-6xl mx-auto px-6 py-20">
+  <h2 class="text-3xl md:text-4xl font-bold tracking-tight">Що демонструє проект</h2>
+  <div class="mt-8 grid md:grid-cols-2 gap-4">
+    <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-5 text-sm text-slate-300">✓ Агентний дизайн пайплайну з одним суворим LLM-викликом замість відкритого tool-use циклу — передбачувано, дебагабельно, дешево.</div>
+    <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-5 text-sm text-slate-300">✓ Production-патерни для LLM-додатків: structured output, schema validation, prompt caching, graceful fallback.</div>
+    <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-5 text-sm text-slate-300">✓ Абстракція мультипровайдерності над Anthropic і Groq з перемиканням однією env-змінною.</div>
+    <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-5 text-sm text-slate-300">✓ Чистий інтерфейс адаптерів для plug-and-play джерел даних.</div>
+    <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-5 text-sm text-slate-300">✓ Мультиканальна доставка з толерантністю до часткових збоїв через <code class="inline">Promise.all</code>.</div>
+    <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-5 text-sm text-slate-300">✓ Ідемпотентність + audit-trail дизайн для one-shot scheduled jobs.</div>
+    <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-5 text-sm text-slate-300">✓ Наскрізна типобезпека: env → AI response → file IO. <code class="inline">tsc --noEmit</code> чистий.</div>
+    <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-5 text-sm text-slate-300">✓ Без бандлерів — пряме виконання через <code class="inline">tsx</code>. ~800 рядків коду у 9 модулях.</div>
+  </div>
+</section>
+
+<section class="max-w-6xl mx-auto px-6 py-20">
+  <div class="bg-gradient-to-br from-violet-600/20 via-slate-900 to-emerald-600/20 border border-slate-800 rounded-3xl p-10 md:p-14 text-center">
+    <h2 class="text-3xl md:text-4xl font-bold tracking-tight">Подивись код.</h2>
+    <p class="mt-4 text-slate-300 max-w-2xl mx-auto">~800 рядків TypeScript у 9 невеликих модулях. Клонуй, запусти <code class="inline">npm run report -- --dry</code> і подивись увесь пайплайн end-to-end на готовому демо-датасеті.</p>
+    <div class="mt-8 flex flex-wrap justify-center gap-3">
+      <a href="https://github.com/morgunglyeb-arch/pulsereport" class="bg-white text-slate-900 px-6 py-3 rounded-lg font-semibold hover:bg-slate-200">GitHub</a>
+      <a href="https://github.com/morgunglyeb-arch/pulsereport/blob/main/PORTFOLIO.md" class="border border-slate-600 text-slate-100 px-6 py-3 rounded-lg font-medium hover:border-slate-400">Case study</a>
+    </div>
+  </div>
+</section>
+
+<footer class="border-t border-slate-800/80">
+  <div class="max-w-6xl mx-auto px-6 py-8 flex flex-col md:flex-row justify-between gap-3 text-sm text-slate-500">
+    <div>© <span id="y"></span> PulseReport · MIT · Glyeb Morgun</div>
+    <div class="flex gap-5">
+      <a href="./index.html" class="hover:text-slate-300">EN</a>
+      <a href="#problem" class="hover:text-slate-300">Проблема</a>
+      <a href="#pipeline" class="hover:text-slate-300">Пайплайн</a>
+      <a href="#stack" class="hover:text-slate-300">Стек</a>
+    </div>
+  </div>
+</footer>
+<script>document.getElementById("y").textContent = new Date().getFullYear();</script>
+
+</body>
+</html>

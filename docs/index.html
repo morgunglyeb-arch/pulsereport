@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>PulseReport — Agentic TypeScript pipeline · daily AI sales report</title>
+<meta name="description" content="Case study: an agentic TypeScript / Node.js pipeline that computes daily sales KPIs deterministically, lets Claude or Groq write a structured narrative, and delivers the report to Telegram, Slack and Email." />
+<meta property="og:title" content="PulseReport — agentic TypeScript pipeline" />
+<meta property="og:description" content="KPIs by code, narrative by Claude/Groq, delivery to Telegram + Slack + Email. zod-validated structured output, prompt caching, idempotent runs." />
+<meta property="og:type" content="website" />
+<link rel="alternate" hreflang="en" href="./index.html" />
+<link rel="alternate" hreflang="uk" href="./uk.html" />
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif; }
+  .tg-bubble {
+    background: #2b3a4a;
+    color: #e9eef3;
+    border-radius: 16px;
+    border-top-left-radius: 4px;
+    padding: 18px 20px;
+    line-height: 1.55;
+    font-size: 14.5px;
+    white-space: pre-wrap;
+  }
+  .gradient-text {
+    background: linear-gradient(90deg,#a78bfa,#22d3ee 50%,#34d399);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+  code.inline { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.9em; background: #1e293b; padding: 1px 6px; border-radius: 4px; }
+</style>
+</head>
+<body class="bg-slate-950 text-slate-100 antialiased">
+
+<!-- nav -->
+<header class="border-b border-slate-800/80">
+  <div class="max-w-6xl mx-auto px-6 py-5 flex items-center justify-between">
+    <a href="#" class="flex items-center gap-2 font-semibold">
+      <span class="w-7 h-7 rounded-lg bg-gradient-to-br from-violet-500 to-emerald-400 grid place-items-center">📊</span>
+      <span>PulseReport</span>
+    </a>
+    <nav class="hidden md:flex items-center gap-7 text-sm text-slate-300">
+      <a href="#problem" class="hover:text-white">Problem</a>
+      <a href="#pipeline" class="hover:text-white">Pipeline</a>
+      <a href="#stack" class="hover:text-white">Stack</a>
+      <a href="#highlights" class="hover:text-white">Highlights</a>
+    </nav>
+    <div class="flex items-center gap-3">
+      <div class="hidden sm:flex text-xs text-slate-400 gap-2">
+        <span class="text-white font-medium">EN</span>
+        <span class="text-slate-600">/</span>
+        <a href="./uk.html" class="hover:text-white">UK</a>
+      </div>
+      <a href="https://github.com/morgunglyeb-arch/pulsereport" class="text-sm bg-white text-slate-900 px-4 py-2 rounded-lg font-medium hover:bg-slate-200">View source</a>
+    </div>
+  </div>
+</header>
+
+<!-- hero -->
+<section class="max-w-6xl mx-auto px-6 pt-20 pb-16 grid lg:grid-cols-2 gap-12 items-center">
+  <div>
+    <div class="inline-flex items-center gap-2 text-xs bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-full text-slate-300 mb-6">
+      <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+      Portfolio project · TypeScript · Agentic LLM systems
+    </div>
+    <h1 class="text-4xl md:text-5xl lg:text-6xl font-bold leading-[1.05] tracking-tight">
+      Daily sales KPIs <span class="gradient-text">by code</span>, narrative by AI.
+    </h1>
+    <p class="mt-6 text-lg text-slate-300 max-w-xl">
+      An agentic TypeScript pipeline. Math lives in a pure module; Claude or Groq writes a strict-JSON readout; Telegram, Slack and Email get the report at 9 AM. Built to demonstrate production patterns for LLM apps — tool-use, prompt caching, zod validation, graceful fallback, idempotent fan-out.
+    </p>
+    <div class="mt-8 flex flex-wrap gap-3">
+      <a href="https://github.com/morgunglyeb-arch/pulsereport" class="bg-white text-slate-900 px-5 py-3 rounded-lg font-medium hover:bg-slate-200">View on GitHub</a>
+      <a href="#pipeline" class="border border-slate-700 text-slate-200 px-5 py-3 rounded-lg font-medium hover:border-slate-500">Read the case study</a>
+    </div>
+    <div class="mt-6 flex flex-wrap items-center gap-3 text-xs text-slate-400">
+      <span class="px-2 py-1 rounded bg-slate-800/60 border border-slate-700">TypeScript 5.6</span>
+      <span class="px-2 py-1 rounded bg-slate-800/60 border border-slate-700">Node 20</span>
+      <span class="px-2 py-1 rounded bg-slate-800/60 border border-slate-700">Anthropic SDK</span>
+      <span class="px-2 py-1 rounded bg-slate-800/60 border border-slate-700">Groq</span>
+      <span class="px-2 py-1 rounded bg-slate-800/60 border border-slate-700">zod</span>
+      <span class="px-2 py-1 rounded bg-slate-800/60 border border-slate-700">GitHub Actions</span>
+    </div>
+  </div>
+
+  <!-- mock Telegram bubble -->
+  <div class="relative">
+    <div class="absolute -inset-6 bg-gradient-to-br from-violet-500/20 via-cyan-500/10 to-emerald-500/20 blur-3xl rounded-3xl"></div>
+    <div class="relative bg-slate-900/80 border border-slate-800 rounded-2xl p-6 shadow-2xl">
+      <div class="flex items-center gap-3 mb-4 pb-4 border-b border-slate-800">
+        <div class="w-9 h-9 rounded-full bg-emerald-500 grid place-items-center font-bold text-slate-900">P</div>
+        <div>
+          <div class="font-medium">pulse report</div>
+          <div class="text-xs text-slate-400">bot · 09:00</div>
+        </div>
+      </div>
+      <div class="tg-bubble">📊 Daily Sales Pulse (Tue, Jun 9, 2026)
+
+Revenue at $1,606.76 drops 20.47% from yesterday but stays 24.42% above last week
+
+💰 Revenue: $1,606.76 (-20.47% vs prev day, +24.42% vs last week)
+🛍️ Orders: 17
+🧾 Avg order: $94.52
+🔝 Top product: Nimbus Sneakers ($493.19)
+
+Today's revenue is $1,606.76, a 20.47% decline versus the previous day, while still 24.42% higher than the same day last week.
+
+Highlights:
+• Orders fell to 17, pulling the average order value to $94.52
+• Nimbus Sneakers generated $493.19, the largest single-product contribution
+• Weekly momentum is positive, with revenue up 24.42% compared to last week
+
+👉 Launch a limited-time discount on Nimbus Sneakers tomorrow to capitalize on its strong performance.</div>
+    </div>
+  </div>
+</section>
+
+<!-- problem & solution -->
+<section id="problem" class="border-y border-slate-800/80 bg-slate-900/30">
+  <div class="max-w-6xl mx-auto px-6 py-16 grid md:grid-cols-2 gap-10">
+    <div>
+      <div class="text-xs uppercase tracking-wider text-rose-400 font-semibold">Problem</div>
+      <h2 class="mt-2 text-2xl font-bold">Existing AI-report templates hallucinate numbers</h2>
+      <p class="mt-4 text-slate-300">Off-the-shelf solutions in Zapier / Make / n8n hand raw data to the LLM and ask it to summarize. The model casually re-derives totals and percentages — and gets them wrong often enough to destroy trust. Once the owner spots one wrong number, the whole report becomes noise.</p>
+    </div>
+    <div>
+      <div class="text-xs uppercase tracking-wider text-emerald-400 font-semibold">Solution</div>
+      <h2 class="mt-2 text-2xl font-bold">Separate math and narrative</h2>
+      <p class="mt-4 text-slate-300">A small TypeScript pipeline computes every figure in a pure <code class="inline">metrics.ts</code> module. The LLM receives finished metrics through a strict JSON schema and is explicitly forbidden from re-deriving anything. The numbers are auditable, the prose stays human-readable, and the system fails gracefully if the LLM call breaks.</p>
+    </div>
+  </div>
+</section>
+
+<!-- pipeline -->
+<section id="pipeline" class="max-w-6xl mx-auto px-6 py-20">
+  <h2 class="text-3xl md:text-4xl font-bold tracking-tight">Pipeline</h2>
+  <p class="mt-3 text-slate-400 max-w-2xl">Seven typed steps. One direction. Deterministic where it matters; AI where it doesn't.</p>
+
+  <div class="mt-10 grid md:grid-cols-7 gap-3">
+    <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-4 col-span-1">
+      <div class="text-xs text-slate-500">1</div>
+      <div class="font-semibold text-sm mt-1">fetchOrders</div>
+      <p class="text-xs text-slate-400 mt-1">Sheets / CSV via adapter</p>
+    </div>
+    <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-4 col-span-1">
+      <div class="text-xs text-slate-500">2</div>
+      <div class="font-semibold text-sm mt-1">computeMetrics</div>
+      <p class="text-xs text-slate-400 mt-1">Pure, deterministic math</p>
+    </div>
+    <div class="bg-slate-900/60 border border-violet-500/40 rounded-xl p-4 col-span-1">
+      <div class="text-xs text-violet-400">3</div>
+      <div class="font-semibold text-sm mt-1">writeSummary</div>
+      <p class="text-xs text-slate-400 mt-1">Claude tool-use / Groq json</p>
+    </div>
+    <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-4 col-span-1">
+      <div class="text-xs text-slate-500">4</div>
+      <div class="font-semibold text-sm mt-1">zod validate</div>
+      <p class="text-xs text-slate-400 mt-1">Strict schema or fallback</p>
+    </div>
+    <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-4 col-span-1">
+      <div class="text-xs text-slate-500">5</div>
+      <div class="font-semibold text-sm mt-1">formatReport</div>
+      <p class="text-xs text-slate-400 mt-1">en-US, emojis, branding</p>
+    </div>
+    <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-4 col-span-1">
+      <div class="text-xs text-slate-500">6</div>
+      <div class="font-semibold text-sm mt-1">fan-out</div>
+      <p class="text-xs text-slate-400 mt-1">Promise.all · TG/Slack/Email</p>
+    </div>
+    <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-4 col-span-1">
+      <div class="text-xs text-slate-500">7</div>
+      <div class="font-semibold text-sm mt-1">saveSnapshot</div>
+      <p class="text-xs text-slate-400 mt-1">Idempotent audit JSON</p>
+    </div>
+  </div>
+
+  <div class="mt-10 bg-slate-900/60 border border-slate-800 rounded-2xl p-6">
+    <div class="text-xs uppercase tracking-wider text-slate-500">Orchestrator</div>
+    <pre class="mt-3 overflow-x-auto text-slate-200"><code>export async function runDailyReport(flags) {
+  const cfg     = loadConfig();
+  const orders  = await fetchOrders(cfg);
+  const metrics = computeMetrics(orders, flags.date);
+
+  if (!flags.force && await hasReportFor(cfg.SNAPSHOT_PATH, metrics.date)) return;
+
+  let summary;
+  try {
+    assertLLMReady(cfg);
+    summary = await writeSummary(cfg, metrics);   // Claude tool-use or Groq json
+  } catch (err) {
+    summary = fallbackSummary(metrics);            // never silently break
+  }
+
+  const text = formatReport(metrics, summary, cfg.BRAND_NAME);
+  if (flags.dry) return console.log(text);
+
+  const [tg, slack, email] = await Promise.all([   // fan-out
+    enabled.telegram ? sendTelegram(cfg, text) : null,
+    enabled.slack    ? sendSlack(cfg, text)    : null,
+    enabled.email    ? sendEmail(cfg, subject, text) : null,
+  ]);
+  if (![tg, slack, email].some(r =&gt; r?.ok)) throw new Error("all channels failed");
+
+  await saveSnapshot(cfg.SNAPSHOT_PATH, { date: metrics.date, metrics, summary, ... });
+}</code></pre>
+  </div>
+</section>
+
+<!-- stack -->
+<section id="stack" class="bg-slate-900/40 border-y border-slate-800/80">
+  <div class="max-w-6xl mx-auto px-6 py-20">
+    <h2 class="text-3xl md:text-4xl font-bold tracking-tight">Stack &amp; Patterns</h2>
+    <div class="mt-10 grid md:grid-cols-3 gap-5">
+      <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-6">
+        <div class="text-2xl mb-3">🔢</div>
+        <div class="font-semibold">Deterministic numbers</div>
+        <p class="mt-2 text-sm text-slate-400">All KPI math in a single pure <code class="inline">metrics.ts</code>. LLM receives finished figures and is forbidden from re-deriving anything in the system prompt.</p>
+      </div>
+      <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-6">
+        <div class="text-2xl mb-3">🛠️</div>
+        <div class="font-semibold">Strict structured output</div>
+        <p class="mt-2 text-sm text-slate-400">Claude path uses <code class="inline">tools</code> + <code class="inline">tool_choice</code> + <code class="inline">input_schema</code>; Groq path uses <code class="inline">response_format: json_object</code>. One zod schema validates both.</p>
+      </div>
+      <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-6">
+        <div class="text-2xl mb-3">⚡</div>
+        <div class="font-semibold">Prompt caching</div>
+        <p class="mt-2 text-sm text-slate-400">System prompt marked <code class="inline">cache_control: ephemeral</code> on Anthropic — typical re-run reuses the prefix, cutting input tokens significantly.</p>
+      </div>
+      <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-6">
+        <div class="text-2xl mb-3">🛡️</div>
+        <div class="font-semibold">Graceful fallback</div>
+        <p class="mt-2 text-sm text-slate-400">LLM down or returns invalid JSON? <code class="inline">fallbackSummary</code> emits a templated readout from the same metrics so the pipeline never silently breaks.</p>
+      </div>
+      <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-6">
+        <div class="text-2xl mb-3">📡</div>
+        <div class="font-semibold">Multi-channel fan-out</div>
+        <p class="mt-2 text-sm text-slate-400">Telegram + Slack + Email in parallel via <code class="inline">Promise.all</code>. Pipeline succeeds if at least one channel delivers; per-channel error logged.</p>
+      </div>
+      <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-6">
+        <div class="text-2xl mb-3">🔁</div>
+        <div class="font-semibold">Idempotent runs</div>
+        <p class="mt-2 text-sm text-slate-400">Snapshot store keyed by report date. Re-run for the same day no-ops; <code class="inline">--force</code> overrides. Audit trail in <code class="inline">data/reports.json</code>.</p>
+      </div>
+      <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-6">
+        <div class="text-2xl mb-3">🔌</div>
+        <div class="font-semibold">Adapter pattern</div>
+        <p class="mt-2 text-sm text-slate-400">Single <code class="inline">OrdersSource</code> interface. Adding Stripe / Shopify / Postgres = ~30 LOC, no downstream changes.</p>
+      </div>
+      <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-6">
+        <div class="text-2xl mb-3">🧪</div>
+        <div class="font-semibold">Typed env</div>
+        <p class="mt-2 text-sm text-slate-400">zod parses <code class="inline">process.env</code> once at boot. Invalid configuration fails fast with a clear message — no silent misbehavior.</p>
+      </div>
+      <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-6">
+        <div class="text-2xl mb-3">⏰</div>
+        <div class="font-semibold">GitHub Actions cron</div>
+        <p class="mt-2 text-sm text-slate-400">Free hosted scheduling via <code class="inline">.github/workflows/daily.yml</code>. Swap to <code class="inline">node-cron</code> on a VPS for sub-minute timing — same entry point.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- highlights -->
+<section id="highlights" class="max-w-6xl mx-auto px-6 py-20">
+  <h2 class="text-3xl md:text-4xl font-bold tracking-tight">What this project demonstrates</h2>
+  <div class="mt-8 grid md:grid-cols-2 gap-4">
+    <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-5 text-sm text-slate-300">✓ Agentic pipeline design with a single strict LLM call instead of an open-ended tool-use loop — predictable, debuggable, cheap.</div>
+    <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-5 text-sm text-slate-300">✓ Production patterns for LLM apps: structured output, schema validation, prompt caching, graceful fallback.</div>
+    <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-5 text-sm text-slate-300">✓ Multi-provider abstraction over Anthropic and Groq with a one-env-var switch.</div>
+    <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-5 text-sm text-slate-300">✓ Clean adapter interface for plug-and-play data sources.</div>
+    <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-5 text-sm text-slate-300">✓ Multi-channel delivery with partial-failure tolerance via <code class="inline">Promise.all</code>.</div>
+    <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-5 text-sm text-slate-300">✓ Idempotency + audit-trail design for one-shot scheduled jobs.</div>
+    <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-5 text-sm text-slate-300">✓ End-to-end type safety: env → AI response → file IO. <code class="inline">tsc --noEmit</code> clean.</div>
+    <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-5 text-sm text-slate-300">✓ Zero-runtime-bundler setup — direct <code class="inline">tsx</code> execution. Ships in 794 lines of code across 9 modules.</div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="max-w-6xl mx-auto px-6 py-20">
+  <div class="bg-gradient-to-br from-violet-600/20 via-slate-900 to-emerald-600/20 border border-slate-800 rounded-3xl p-10 md:p-14 text-center">
+    <h2 class="text-3xl md:text-4xl font-bold tracking-tight">Read the code.</h2>
+    <p class="mt-4 text-slate-300 max-w-2xl mx-auto">~800 lines of TypeScript across 9 small modules. Clone, run <code class="inline">npm run report -- --dry</code>, and watch the full pipeline end-to-end on the bundled demo dataset.</p>
+    <div class="mt-8 flex flex-wrap justify-center gap-3">
+      <a href="https://github.com/morgunglyeb-arch/pulsereport" class="bg-white text-slate-900 px-6 py-3 rounded-lg font-semibold hover:bg-slate-200">View on GitHub</a>
+      <a href="https://github.com/morgunglyeb-arch/pulsereport/blob/main/PORTFOLIO.md" class="border border-slate-600 text-slate-100 px-6 py-3 rounded-lg font-medium hover:border-slate-400">Read case study</a>
+    </div>
+  </div>
+</section>
+
+<footer class="border-t border-slate-800/80">
+  <div class="max-w-6xl mx-auto px-6 py-8 flex flex-col md:flex-row justify-between gap-3 text-sm text-slate-500">
+    <div>© <span id="y"></span> PulseReport · MIT · Glyeb Morgun</div>
+    <div class="flex gap-5">
+      <a href="./uk.html" class="hover:text-slate-300">UK</a>
+      <a href="#problem" class="hover:text-slate-300">Problem</a>
+      <a href="#pipeline" class="hover:text-slate-300">Pipeline</a>
+      <a href="#stack" class="hover:text-slate-300">Stack</a>
+    </div>
+  </div>
+</footer>
+<script>document.getElementById("y").textContent = new Date().getFullYear();</script>
+
+</body>
+</html>

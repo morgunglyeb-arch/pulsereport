@@ -1,0 +1,45 @@
+name: Daily Sales Pulse
+
+on:
+  schedule:
+    # 09:00 UTC every day
+    - cron: "0 9 * * *"
+  workflow_dispatch:
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - run: npm ci
+
+      - name: Run daily report
+        env:
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER || 'anthropic' }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ANTHROPIC_MODEL: ${{ vars.ANTHROPIC_MODEL || 'claude-sonnet-4-6' }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GROQ_MODEL: ${{ vars.GROQ_MODEL || 'openai/gpt-oss-120b' }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          DATA_SOURCE: ${{ vars.DATA_SOURCE || 'csv' }}
+          CSV_PATH: ${{ vars.CSV_PATH || 'data/orders.csv' }}
+          GOOGLE_SHEETS_ID: ${{ secrets.GOOGLE_SHEETS_ID }}
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          GOOGLE_SHEETS_RANGE: ${{ vars.GOOGLE_SHEETS_RANGE || 'orders!A1:E' }}
+        run: npm run report
+
+      - name: Persist snapshot
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: report-snapshot
+          path: data/reports.json
+          if-no-files-found: ignore

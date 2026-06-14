@@ -1,0 +1,58 @@
+{
+  "name": "pulsereport",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Agentic TypeScript pipeline: daily sales KPIs computed deterministically, narrative by Claude or Groq, delivered to Telegram, Slack and Email. Tool-use + prompt caching + zod validation + idempotent fan-out.",
+  "type": "module",
+  "keywords": [
+    "agentic",
+    "typescript",
+    "nodejs",
+    "claude",
+    "anthropic",
+    "groq",
+    "llm",
+    "prompt-caching",
+    "tool-use",
+    "zod",
+    "telegram-bot",
+    "slack",
+    "resend",
+    "google-sheets",
+    "daily-report",
+    "kpi",
+    "sales-analytics",
+    "multi-channel",
+    "idempotent",
+    "github-actions"
+  ],
+  "author": "Glyeb Morgun <morgunglyeb@gmail.com>",
+  "license": "MIT",
+  "homepage": "https://morgunglyeb-arch.github.io/pulsereport/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/morgunglyeb-arch/pulsereport.git"
+  },
+  "scripts": {
+    "report": "tsx src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "gen:demo": "tsx scripts/gen-demo-csv.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.102.0",
+    "dotenv": "^16.4.5",
+    "googleapis": "^144.0.0",
+    "openai": "^4.71.0",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/node": "^22.9.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.6.3"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
